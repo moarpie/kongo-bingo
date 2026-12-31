@@ -2,43 +2,75 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-function NavLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const isActive = pathname === href;
-
-  return (
-    <Link
-      href={href}
-      className={`rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:focus-visible:outline-amber-400 ${
-        isActive
-          ? "bg-orange-500 text-white shadow-sm dark:bg-amber-400 dark:text-zinc-950 dark:shadow-none"
-          : "text-orange-800 hover:bg-orange-50 dark:text-amber-200 dark:hover:bg-white/10"
-      }`}
-    >
-      {children}
-    </Link>
-  );
-}
+import { useRef } from "react";
+import { CircleHelp, Crown, Grid2X2, Printer, X } from "lucide-react";
 
 export default function TopNav() {
+  const print = usePathname() === "/print";
+  const rules = useRef<HTMLDialogElement>(null);
   return (
-    <div className="no-print mb-6 flex items-center justify-between gap-3">
-      <div>
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-orange-600 dark:text-amber-300">
-          Konge-bingo
+    <>
+      <nav className="mast">
+        <Link href="/" className="brand">
+          <Crown />
+          KongeBingo
+        </Link>
+        <div className="switch">
+          <Link href="/" aria-current={!print ? "page" : undefined}>
+            <Grid2X2 />
+            Online
+          </Link>
+          <Link href="/print" aria-current={print ? "page" : undefined}>
+            <Printer />
+            Print
+          </Link>
+        </div>
+        <button
+          className="rules"
+          onClick={() => rules.current?.showModal()}
+          aria-label="Spilleregler"
+        >
+          <CircleHelp />
+          <span>Spilleregler</span>
+        </button>
+      </nav>
+      <header className="hero">
+        <p>✦　31. december 2026　✦</p>
+        <h1>
+          {print ? "Print" : "Nytårs"}
+          <em>bingo</em>
+        </h1>
+        {print
+          ? "To plader pr. A4-ark. Vælg op til 50 plader."
+          : "Markér ordene, når kongen siger dem i sin nytårstale."}
+      </header>
+      <dialog ref={rules} aria-label="Spilleregler">
+        <button
+          className="rules"
+          aria-label="Luk"
+          onClick={() => rules.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>Spilleregler</h2>
+        <p>
+          Tryk på et ord, når kongen siger det. Tryk igen for at fjerne
+          markeringen. Ved fx ”Krig/-en” tæller både ”krig” og ”krigen”.
         </p>
-      </div>
-      <div className="flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/60 p-1 backdrop-blur dark:border-amber-500/20 dark:bg-white/5">
-        <NavLink href="/">Online</NavLink>
-        <NavLink href="/print">Print</NavLink>
-      </div>
-    </div>
+        <p>
+          Du får bingo, når alle ordene på en vandret, lodret eller diagonal
+          linje er markeret. Der skal være mindst to ord på linjen. Spring
+          felterne med illustrationer over.
+        </p>
+        <p>
+          Prikkerne viser odds. Grøn er lave odds, gul er højere odds og pink er
+          jackpot. Alle ord tæller lige meget.
+        </p>
+        <p>
+          Del linket for at spille med samme plade. Hver spiller markerer sine
+          egne felter.
+        </p>
+      </dialog>
+    </>
   );
 }
