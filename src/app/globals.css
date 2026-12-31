@@ -130,7 +130,7 @@ button:active {
 .switch [aria-current],
 .collection-bar .gold,
 .board .gold,
-.tile[aria-pressed="true"] {
+.board .tile[aria-pressed="true"] {
   color: #2b1c0c;
   background: linear-gradient(115deg, #ffd274, #fff0b7 48%, #ffbf57);
   box-shadow:
@@ -297,10 +297,10 @@ button:active {
   top: 58%;
   font-size: 15px;
 }
-.tile[aria-pressed="true"] {
+.board .tile[aria-pressed="true"] {
   animation: pop 0.28s ease-out;
 }
-.tile[aria-pressed="true"] svg {
+.board .tile[aria-pressed="true"] svg {
   position: absolute;
   top: 6px;
   right: 6px;
