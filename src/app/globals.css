@@ -128,6 +128,7 @@ button:active {
   padding: 8px 20px;
 }
 .switch [aria-current],
+.collection-bar .gold,
 .board .gold,
 .tile[aria-pressed="true"] {
   color: #2b1c0c;
@@ -557,5 +558,98 @@ dialog p {
 @media (max-width: 720px) {
   .sky {
     mask-image: linear-gradient(to right, #000, transparent 35% 65%, #000);
+  }
+}
+.boards,
+.collection-bar {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.stage:has(.multiple) .collection-bar,
+.multiple {
+  max-width: 1440px;
+}
+.collection-bar,
+.collection-bar span,
+.collection-bar button,
+.board-actions,
+.board-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collection-bar {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.collection-bar span {
+  font-weight: 600;
+  color: #ffdf9a;
+  text-shadow: 0 1px 5px #090a21;
+}
+.collection-bar svg {
+  width: 18px;
+  height: 18px;
+}
+.boards {
+  display: grid;
+  gap: 20px;
+}
+.boards .board {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+.board-actions button {
+  padding: 7px;
+  color: #ffe1a3;
+  font-size: 14px;
+}
+.board-actions button:hover {
+  background: #ffffff16;
+  border-radius: 10px;
+}
+@media (min-width: 1050px) {
+  .multiple {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .multiple .board {
+    padding: 14px;
+  }
+  .multiple .squares {
+    gap: 8px;
+  }
+  .multiple .tile strong {
+    font-size: clamp(14px, 1.15vw, 18px);
+  }
+  .multiple .tile small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 720px) {
+  .collection-bar span,
+  .board-actions button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .collection-bar button {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .collection-bar span svg {
+    display: none;
+  }
+  .plate {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .plate b {
+    display: none;
+  }
+  .collection-bar .actions button:first-child svg {
+    display: none;
   }
 }

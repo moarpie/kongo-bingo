@@ -67,8 +67,8 @@ export default function TopNav() {
           jackpot. Alle ord tæller lige meget.
         </p>
         <p>
-          Del linket for at spille med samme plade. Hver spiller markerer sine
-          egne felter.
+          Brug ”Tilføj plade” for at spille på flere plader. Markér ordene på
+          hver plade for sig. Linket deler alle dine plader uden markeringer.
         </p>
       </dialog>
     </>

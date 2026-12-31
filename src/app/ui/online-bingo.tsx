@@ -5,6 +5,8 @@ import JSConfetti from "js-confetti";
 import {
   Link2,
   Shuffle,
+  Plus,
+  X,
   RotateCcw,
   Crown,
   PartyPopper,
@@ -16,7 +18,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import type { OddsWord } from "@/lib/odds";
 import TopNav from "./top-nav";
@@ -45,16 +47,93 @@ const CONFETTI_EMOJIS = [
 
 function OnlineBingo({ odds }: { odds: OddsWord[] }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const [seeds, setSeeds] = useState(() => {
+    const ids = [...new Set(searchParams.getAll("id").filter(Boolean))];
+    return ids.length ? ids : [randomSeed()];
+  });
+  const [copied, setCopied] = useState(false);
+  const query = new URLSearchParams(seeds.map((id) => ["id", id])).toString();
 
-  const thresholds = useMemo(
-    () => createThresholds(ODDS_SPAN_MIN, ODDS_SPAN_MAX),
-    [],
-  );
+  useEffect(() => {
+    if (window.location.search !== "?" + query)
+      window.history.replaceState(null, "", "?" + query);
+  }, [query]);
 
-  const [seed, setSeed] = useState(
-    () => searchParams.get("id") || randomSeed(),
+  function changeBoards(next: string[]) {
+    setCopied(false);
+    setSeeds(next);
+  }
+  function freshSeed() {
+    let id = randomSeed();
+    while (seeds.includes(id)) id = randomSeed();
+    return id;
+  }
+
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(
+      window.location.origin + window.location.pathname + "?" + query,
+    );
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <main className="stage">
+      <TopNav />
+      <div className="collection-bar">
+        <span>
+          <Ticket /> {seeds.length} {seeds.length === 1 ? "plade" : "plader"}
+        </span>
+        <div className="actions">
+          <button onClick={copyLink}>
+            {copied ? <Check /> : <Link2 />}
+            {copied ? "Kopieret" : "Kopiér link"}
+          </button>
+          <button
+            className="gold"
+            onClick={() => changeBoards([...seeds, freshSeed()])}
+          >
+            <Plus />
+            Tilføj plade
+          </button>
+        </div>
+      </div>
+      <div className={seeds.length > 1 ? "boards multiple" : "boards"}>
+        {seeds.map((seed, i) => (
+          <Board
+            key={seed}
+            seed={seed}
+            odds={odds}
+            number={i + 1}
+            replace={() =>
+              changeBoards(seeds.map((id) => (id === seed ? freshSeed() : id)))
+            }
+            remove={
+              seeds.length > 1
+                ? () => changeBoards(seeds.filter((id) => id !== seed))
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    </main>
   );
+}
+
+function Board({
+  odds,
+  seed,
+  number,
+  replace,
+  remove,
+}: {
+  odds: OddsWord[];
+  seed: string;
+  number: number;
+  replace: () => void;
+  remove?: () => void;
+}) {
+  const thresholds = createThresholds(ODDS_SPAN_MIN, ODDS_SPAN_MAX);
   const [cells, setCells] = useState<BoardCell[]>(() =>
     buildBoard({
       odds,
@@ -69,13 +148,6 @@ function OnlineBingo({ odds }: { odds: OddsWord[] }) {
   const hasBingo = useMemo(() => checkBingo(cells), [cells]);
 
   useEffect(() => {
-    const currentId = searchParams.get("id");
-    if (currentId !== seed) {
-      router.replace(`?id=${encodeURIComponent(seed)}`, { scroll: false });
-    }
-  }, [seed, router, searchParams]);
-
-  useEffect(() => {
     if (!hasBingo || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
     const jsConfetti = new JSConfetti();
@@ -87,32 +159,6 @@ function OnlineBingo({ odds }: { odds: OddsWord[] }) {
     return () => jsConfetti.destroyCanvas();
   }, [hasBingo]);
 
-  const regenerateBoard = (nextSeed?: string) => {
-    const activeSeed = nextSeed ?? randomSeed();
-    setSeed(activeSeed);
-    setCells(
-      buildBoard({
-        odds,
-        seed: activeSeed,
-        thresholds,
-        oddsSpanMin: ODDS_SPAN_MIN,
-        oddsSpanMax: ODDS_SPAN_MAX,
-        jackpotOddsMin: JACKPOT_ODDS_MIN,
-      }),
-    );
-  };
-
-  const copyLink = async () => {
-    const url = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(seed)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      console.error("Kunne ikke kopiere link", error);
-    }
-  };
-
   const toggleCell = (index: number) => {
     setCells((prev) => {
       const target = prev[index];
@@ -123,87 +169,91 @@ function OnlineBingo({ odds }: { odds: OddsWord[] }) {
     });
   };
 
-  const [copied, setCopied] = useState(false);
   const icons = [PartyPopper, Crown, Martini, Sparkles, Wine];
   const words = cells.filter((c) => !c.empty);
   const marked = words.filter((c) => c.marked).length;
   return (
-    <main className="stage">
-      <TopNav />
-      <section className="board" aria-label="Bingoplade">
-        <div className="toolbar">
-          <span className="plate">
-            <Ticket /> Plade <b>#{seed}</b>
-          </span>
-          <div className="actions">
-            <button onClick={copyLink}>
-              {copied ? <Check /> : <Link2 />}
-              {copied ? "Kopieret" : "Kopiér link"}
-            </button>
-            <button className="gold" onClick={() => regenerateBoard()}>
-              <Shuffle />
-              Ny plade
-            </button>
-          </div>
-        </div>
-        <div
-          className="squares"
-          key={seed}
-          style={{
-            gridTemplateColumns: "repeat(" + BOARD_COLS + ", minmax(0,1fr))",
-          }}
-        >
-          {cells.map((cell, index) => {
-            const Icon =
-              icons[
-                cells.slice(0, index).filter((c) => c.empty).length %
-                  icons.length
-              ];
-            return cell.empty ? (
-              <div key={index} className="tile blank" aria-hidden="true">
-                <Icon />
-              </div>
-            ) : (
-              <button
-                key={index}
-                className="tile"
-                aria-pressed={cell.marked}
-                onClick={() => toggleCell(index)}
-              >
-                {cell.marked && <Check />}
-                <strong>{cell.word}</strong>
-                <small>
-                  <i className={cell.bucket} />
-                  Odds {cell.odds.toFixed(2).replace(".", ",")}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-        <div className="status">
-          <span aria-live="polite">
-            {hasBingo ? (
-              <>
-                <Trophy /> Bingo! Godt nytår!
-              </>
-            ) : (
-              <>
-                <span className="ticks">
-                  {words.map((_, i) => (
-                    <i key={i} className={i < marked ? "on" : ""} />
-                  ))}
-                </span>
-                {marked} af {words.length} markeret
-              </>
-            )}
-          </span>
-          <button onClick={() => regenerateBoard(seed)}>
-            <RotateCcw />
-            Ryd pladen
+    <section className="board" aria-label={`Bingoplade ${number}`}>
+      <div className="toolbar">
+        <span className="plate">
+          Plade {number} <b>#{seed}</b>
+        </span>
+        <div className="board-actions">
+          <button onClick={replace} aria-label={`Skift plade ${number}`}>
+            <Shuffle />
+            Skift plade
           </button>
+          {remove && (
+            <button
+              onClick={remove}
+              aria-label={`Fjern plade ${number}`}
+              title="Fjern plade"
+            >
+              <X />
+            </button>
+          )}
         </div>
-      </section>
-    </main>
+      </div>
+      <div
+        className="squares"
+        key={seed}
+        style={{
+          gridTemplateColumns: "repeat(" + BOARD_COLS + ", minmax(0,1fr))",
+        }}
+      >
+        {cells.map((cell, index) => {
+          const Icon =
+            icons[
+              cells.slice(0, index).filter((c) => c.empty).length % icons.length
+            ];
+          return cell.empty ? (
+            <div key={index} className="tile blank" aria-hidden="true">
+              <Icon />
+            </div>
+          ) : (
+            <button
+              key={index}
+              className="tile"
+              aria-pressed={cell.marked}
+              onClick={() => toggleCell(index)}
+            >
+              {cell.marked && <Check />}
+              <strong>{cell.word}</strong>
+              <small>
+                <i className={cell.bucket} />
+                Odds {cell.odds.toFixed(2).replace(".", ",")}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="status">
+        <span aria-live="polite">
+          {hasBingo ? (
+            <>
+              <Trophy /> Bingo! Godt nytår!
+            </>
+          ) : (
+            <>
+              <span className="ticks">
+                {words.map((_, i) => (
+                  <i key={i} className={i < marked ? "on" : ""} />
+                ))}
+              </span>
+              {marked} af {words.length} markeret
+            </>
+          )}
+        </span>
+        <button
+          onClick={() =>
+            setCells((prev) => prev.map((cell) => ({ ...cell, marked: false })))
+          }
+        >
+          <RotateCcw />
+          Ryd pladen
+        </button>
+      </div>
+    </section>
   );
 }
 
